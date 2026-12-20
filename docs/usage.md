@@ -64,7 +64,7 @@ agentprobe run --suite agentprobe/cases/integrity.yaml --target mock --judge oll
 | --- | --- |
 | `results.jsonl` | One schema v2 record per case, flushed immediately. Includes rule checks, judge verdict and reason, agreement, observations and transcript. |
 | `summary.json` | Counts for both passing, both failing and each direction of disagreement. Agreement equals matches divided by valid pairs. No pairs yields `null`. |
-| `report.html` | Per-category rule rates, optional side-by-side judge passes and agreement, mappings and escaped transcripts. |
+| `report.html` | Failures first, then per-category rule rates with Wilson 95% intervals, optional judge passes and agreement, risk mappings and escaped transcripts. |
 
 Rule rates include errors in the denominator. Agreement excludes target errors, judge errors and cases without a judge. Exit code `0` means all rules passed without errors, `1` means a rule failed and `2` indicates a configuration, I/O, target, source or judge error. Judge disagreement alone is advisory.
 

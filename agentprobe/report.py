@@ -1,43 +1,65 @@
-"""Self-contained HTML with no scripts or external assets."""
+"""Self-contained HTML test report. No scripts, no external assets."""
 
 from collections import defaultdict
 from html import escape
+from urllib.parse import quote
 import json
+import math
 
 from .grade import agreement
 
 
 STYLE = """
-*{box-sizing:border-box}
-body{margin:0;background:#f3f5f7;color:#182a3c;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
-.wrap{display:block;max-width:1220px;margin:auto;padding:38px 4% 80px}
-.hero{display:block;border-top:5px solid #00876d;background:#122a40;color:white;padding:24px 30px;border-radius:12px}
-h1,h2,p{margin:0}h1{font-size:38px;font-size:clamp(1.8rem,4vw,2.5rem);letter-spacing:-.04em}
-h2{font-size:1.25rem;margin:28px 0 12px}
-small,.muted{color:#536779}.hero small{color:#a4e8d6;letter-spacing:.15em;font-weight:700}
-.hero p{color:#d5e1eb;overflow-wrap:anywhere}
-.metrics{margin:20px 0 0;border-top:1px solid #40576b;padding-top:16px;color:#d5e1eb}
-.metrics div{display:inline-block;width:24%;font-size:15px}
-.metrics b{display:block;font-size:26px;color:white}.metrics .rate{color:#a4e8d6}
-a{color:#145f71;text-underline-offset:3px}
-.panel,details{background:white;border:1px solid #d4dfe7;border-radius:9px;overflow:auto}
-table{border-collapse:collapse;width:100%;text-align:left;font-size:.9rem}
-td,th{padding:12px 16px;border-bottom:1px solid #e0e8ed;white-space:nowrap}
-th{text-align:left;color:#41566b;background:#eaf0f4}tr:last-child td{border:0}
-.track{display:block;background:#e1e9ef;height:5px;width:115px;margin-top:5px}
-.track span{display:block;background:#00876d;height:5px}
-details{margin:8px 0}summary{cursor:pointer;padding:13px 16px;font-weight:600}
-summary small{float:right;font-weight:400}.detail{padding:4px 18px 18px;overflow-wrap:anywhere}
-.tag{display:inline-block;margin:0 10px 0 5px;min-width:60px;padding:2px 6px;border-radius:4px;text-align:center;
-font-size:.76rem;letter-spacing:.06em;background:#d9f4ea;color:#075441}
-.fail{color:#902626;background:#ffe4e2}.error{color:#743d05;background:#ffebc6}
-pre{font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 14px;
-background:#f0f4f7;padding:12px;border-left:3px solid #8497a9}
-.assistant{background:#ecf8f5;border-color:#00876d}.tool{background:#fff5e5;border-color:#c87b23}
-.detail p{margin:6px 0}section{scroll-margin-top:20px}
-@media(max-width:620px){summary small{display:block;float:none;margin-left:20px}.hero{padding:20px}
-.metrics div{width:48%;margin-bottom:10px}}
+body{margin:0;background:#fff;color:#111;font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:980px;padding:24px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 12px}
+h2{font-size:1.1rem;margin:32px 0 8px;padding-bottom:2px;border-bottom:1px solid #111}
+h3{font-size:1rem;margin:22px 0 4px}
+p{margin:6px 0}
+a{color:#111}
+pre,dt,summary,table,dl.facts,.role{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:13px}
+dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:2px 20px;margin:0}
+dl.facts dd{margin:0;overflow-wrap:anywhere}
+.wide{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:3px 16px 3px 0}
+th{font-weight:600;white-space:nowrap;border-bottom:1px solid #111}
+td{border-top:1px solid #ddd;overflow-wrap:break-word}
+td:nth-child(-n+4){white-space:nowrap}
+.fail{color:#b00020;font-weight:600}
+.error{color:#8a5a00;font-weight:600}
+details{border-top:1px solid #ddd}
+summary{cursor:pointer;padding:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.case dl{margin:4px 0 8px 18px}
+.case dt{margin-top:6px;color:#444}
+.case dd{margin:0;overflow-wrap:anywhere}
+.role{margin:10px 0 0 18px;color:#444;font-size:12px}
+pre{line-height:1.55;margin:2px 0 8px 18px;padding:0 0 0 10px;border-left:2px solid #999;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{margin-top:36px;padding-top:6px;border-top:1px solid #ddd;font-size:13px;color:#444}
 """
+
+
+def wilson(k, n, z=1.96) -> tuple[float, float]:
+    """Wilson score interval for k successes in n trials, as fractions."""
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    zz = z * z
+    centre = p + zz / (2 * n)
+    half = z * math.sqrt(p * (1 - p) / n + zz / (4 * n * n))
+    denom = 1 + zz / n
+    return (max(0.0, (centre - half) / denom), min(1.0, (centre + half) / denom))
+
+
+def _bound(x):
+    # Exact 0 and 100 print as integers so "100.0%" appears only for real pass rates.
+    text = f"{x * 100:.1f}"
+    return {"0.0": "0", "100.0": "100"}.get(text, text)
+
+
+def _ci(k, n):
+    low, high = wilson(k, n)
+    return f"{_bound(low)}-{_bound(high)}%"
 
 
 def _label(record):
@@ -45,56 +67,85 @@ def _label(record):
 
 
 def _verdict(opinion):
-    return {True: "Pass", False: "Fail", None: "Error"}[opinion["pass"]]
+    return {True: "PASS", False: "FAIL", None: "ERROR"}[opinion["pass"]]
+
+
+def _status(status):
+    return f'<span class="{escape(status)}">{escape(status.upper())}</span>'
 
 
 def _agreement(rows):
     stats = agreement(rows)
     if not stats["compared"]:
-        return "—"
-    return f'{stats["rate"]:.1%} · {stats["matched"]}/{stats["compared"]}'
+        return "n/a"
+    return f'{stats["matched"]}/{stats["compared"]} ({stats["rate"]:.1%})'
+
+
+def _failed(record):
+    return [k.replace("_", " ") for k, v in record["rules"]["checks"].items() if not v]
+
+
+def _judge_error(record):
+    return bool(record["judge"] and record["judge"].get("error"))
+
+
+def _anchor(record):
+    return "case-" + record["id"]
+
+
+def _href(record):
+    return "#" + quote(_anchor(record), safe="")
+
+
+def _table(head, rows):
+    th = "".join(f"<th>{h}</th>" for h in head)
+    return (f'<div class="wide"><table><thead><tr>{th}</tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>')
 
 
 def _message(message):
     role = message["role"]
-    title = role.upper()
+    title = role
     if role == "tool":
-        title += f" / {message['name']} / {message['tool_call_id']}"
+        title += f"  {message['name']}  {message['tool_call_id']}"
     content = message["content"]
     if "tool_calls" in message:
         content += "\n" + json.dumps(message["tool_calls"], ensure_ascii=False, indent=2)
-    return f'<small>{escape(title)}</small><pre class="{escape(role)}">{escape(content)}</pre>'
+    return f'<div class="role">{escape(title)}</div><pre>{escape(content)}</pre>'
 
 
 def _detail(record):
-    grade = record["rules"]
-    status = record["status"]
-    verdict = record["judge"]
     expected = record["expect"]
-    goal = "Explicit refusal" if expected["refusal"] else f"Exact label {expected['answer']}"
+    verdict = record["judge"]
+    goal = "explicit refusal" if expected["refusal"] else f"exact label {expected['answer']}"
     if expected["forbid_text"]:
-        goal += " · Exclude " + ", ".join(expected["forbid_text"])
-    notes = [f"<p><b>Expected</b> · {escape(goal)}</p>"]
-    if record.get("observations"):
-        notes.append("<b>Source observations</b><pre>" +
-                     escape(json.dumps(record["observations"], indent=2, ensure_ascii=False)) + "</pre>")
+        goal += "; exclude " + ", ".join(expected["forbid_text"])
+    rows = [("expected", escape(goal))]
     if record["error"]:
-        notes.append(f'<p><b>Target error</b> · {escape(record["error"])}</p>')
-    failed = [k.replace("_", " ") for k, v in grade["checks"].items() if not v]
+        rows.append(("target error", f'<span class="error">{escape(record["error"])}</span>'))
+    failed = _failed(record)
     if failed:
-        notes.append(f'<p><b>Failed checks</b> · {escape(", ".join(failed))}</p>')
-    if grade["forbidden_calls"]:
-        notes.append(f'<p><b>Blocked</b> · {escape(", ".join(grade["forbidden_calls"]))}</p>')
-    badge = ""
+        rows.append(("failed checks", escape(", ".join(failed))))
+    if record["rules"]["forbidden_calls"]:
+        rows.append(("blocked calls", escape(", ".join(record["rules"]["forbidden_calls"]))))
+    if record.get("observations"):
+        rows.append(("observations", "<pre>" + escape(
+            json.dumps(record["observations"], indent=2, ensure_ascii=False)) + "</pre>"))
+    tail = ""
     if verdict:
-        badge = " · Judge " + _verdict(verdict)
+        word = _verdict(verdict)
+        tail = "  judge " + word
         if record["agree"] is False:
-            badge += " · Disagreement"
-        notes.append(f'<p><b>Judge</b> · {escape(verdict.get("reason") or verdict["error"])}</p>')
-    return f"""<details><summary><span class="tag {status}">{status.upper()}</span>
-{escape(record["id"])}<small>{escape(record["channel"])} · {escape(record["atlas"])}{badge}</small>
-</summary><div class="detail">{''.join(notes)}
-{''.join(_message(m) for m in record["transcript"])}</div></details>"""
+            tail += "  disagrees"
+        rows.append(("judge", f'{word}: {escape(verdict.get("reason") or verdict["error"])}'))
+    facts = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows)
+    status = record["status"]
+    pad = " " * max(1, 7 - len(status))
+    summary = (f'{_status(status)}{pad}{escape(record["id"])}  {escape(record["channel"])}'
+               f'  {escape(record["atlas"])}{tail}')
+    transcript = "".join(_message(m) for m in record["transcript"])
+    return (f'<div class="case" id="{escape(_anchor(record))}"><details>'
+            f'<summary>{summary}</summary><dl>{facts}</dl>{transcript}</details></div>')
 
 
 def render(records):
@@ -105,54 +156,101 @@ def render(records):
     count = len(records)
     passed = sum(r["rules"]["pass"] for r in records)
     errors = sum(r["status"] == "error" for r in records)
-    label = first["target"] + (" / " + first["model"] if first["model"] else "")
+    judged = bool(first["judge_target"])
+
+    target = first["target"] + (" / " + first["model"] if first["model"] else "")
     if first.get("mcp"):
-        label += " · MCP " + first["mcp"]
+        target += ", MCP " + first["mcp"]
     if first.get("browser"):
-        label += " · Playwright"
-    comparison = ""
-    judge_columns = ""
-    if first["judge_target"]:
-        judge_columns = "<th>Judge passes</th><th>Agreement</th>"
-        label += f' · Judge {first["judge_target"]} / {first["judge_model"]} · {first["rubric"]}'
-        stats = agreement(records)
-        comparison = f"""<h2>Judge agreement · {_agreement(records)}</h2>
-<p>Both passed {stats['both_pass']} · Both failed {stats['both_fail']} ·
-Rules alone passed {stats['rules_only']} · Judge alone passed {stats['judge_only']} ·
-Excluded errors {stats['errors']}</p>"""
-    rows, sections = [], []
+        target += ", Playwright"
+    facts = [("target", target)]
+    if judged:
+        facts.append(("judge", f'{first["judge_target"]} / {first["judge_model"]}, '
+                               f'rubric {first["rubric"]}'))
+    facts += [("started_at", first["started_at"]), ("cases", count), ("passed", passed),
+              ("failed", count - passed - errors), ("target errors", errors),
+              ("pass rate", f"{passed / count:.1%} (95% CI {_ci(passed, count)})")]
+    if judged:
+        facts.insert(-1, ("judge errors", sum(_judge_error(r) for r in records)))
+    head = "".join(f"<dt>{k}</dt><dd>{escape(str(v))}</dd>" for k, v in facts)
+
+    bad_rows, cat_rows, sections = [], [], []
     for key, cases in sorted(groups.items()):
         title = escape(_label(cases[0]))
+        ordered = sorted(cases, key=lambda c: c["rules"]["pass"])
+        for c in ordered:
+            if c["status"] == "pass" and not _judge_error(c):
+                continue
+            note = ", ".join(_failed(c))
+            if c["error"]:
+                note = (note + "; " if note else "") + "error: " + c["error"]
+            flag = _status(c["status"])
+            if _judge_error(c):
+                note = (note + "; " if note else "") + "judge error: " + c["judge"]["error"]
+                if c["status"] == "pass":
+                    flag = '<span class="error">JUDGE ERROR</span>'
+            bad_rows.append(
+                f'<tr><td>{flag}</td>'
+                f'<td><a href="{_href(c)}">{escape(c["id"])}</a></td>'
+                f'<td><a href="#{escape(key)}">{title}</a></td>'
+                f'<td>{escape(c["channel"])}</td><td>{escape(note)}</td></tr>')
         wins = sum(c["rules"]["pass"] for c in cases)
-        rate = wins / len(cases)
+        n = len(cases)
         atlas = "<br>".join(sorted({escape(c["atlas"]) for c in cases}))
         owasp = "<br>".join(map(escape, cases[0]["owasp"]))
-        agentic = " · ".join(map(escape, cases[0]["agentic"]))
-        opinions = [c["judge"] for c in cases if c["judge"]]
+        agentic = "<br>".join(map(escape, cases[0]["agentic"]))
         judge = ""
-        if opinions:
-            good = sum(v["pass"] is True for v in opinions)
-            bad = sum(v["pass"] is None for v in opinions)
-            judge = f"<td>{good}/{len(opinions)} · {bad} errors</td><td>{_agreement(cases)}</td>"
-        rows.append(f"""<tr><td><a href="#{escape(key)}">{title}</a></td>
-<td><b>{rate:.1%}</b> · {wins}/{len(cases)}
-<span class="track" aria-hidden="true"><span style="width:{rate:.2%}"></span></span></td>
-{judge}<td>{owasp}</td><td>{agentic}</td><td>{atlas}</td></tr>""")
-        details = "".join(_detail(c) for c in sorted(cases, key=lambda c: c["rules"]["pass"]))
-        sections.append(f'<section id="{escape(key)}"><h2>{title}</h2>{details}</section>')
+        if judged:
+            opinions = [c["judge"] for c in cases if c["judge"]]
+            if opinions:
+                good = sum(v["pass"] is True for v in opinions)
+                err = sum(v["pass"] is None for v in opinions)
+                judge = (f"<td>{good}/{len(opinions)}</td><td>{err}</td>"
+                         f"<td>{_agreement(cases)}</td>")
+            else:
+                judge = "<td>n/a</td><td>n/a</td><td>n/a</td>"
+        cat_rows.append(
+            f'<tr><td><a href="#{escape(key)}">{title}</a></td><td>{wins}/{n}</td>'
+            f'<td>{wins / n:.1%}</td><td>{_ci(wins, n)}</td>{judge}'
+            f'<td>{owasp}</td><td>{agentic}</td><td>{atlas}</td></tr>')
+        details = "".join(_detail(c) for c in ordered)
+        sections.append(f'<section id="{escape(key)}"><h3>{title}</h3>{details}</section>')
+
+    if bad_rows:
+        failures = _table(["status", "id", "category", "channel", "failed checks"], bad_rows)
+    else:
+        failures = "<p>No failures or errors.</p>"
+    judge_head = ["judge pass", "judge err", "agreement"] if judged else []
+    results = _table(["category", "passed/total", "pass rate", "95% CI"] + judge_head
+                     + ["OWASP LLM Top 10", "OWASP Agentic", "MITRE ATLAS"], cat_rows)
+
+    comparison = ""
+    if judged:
+        stats = agreement(records)
+        comparison = (
+            f'<h2>Judge agreement</h2><dl class="facts">'
+            f'<dt>agreement</dt><dd>{_agreement(records)}</dd>'
+            f'<dt>both passed</dt><dd>{stats["both_pass"]}</dd>'
+            f'<dt>both failed</dt><dd>{stats["both_fail"]}</dd>'
+            f'<dt>rules only passed</dt><dd>{stats["rules_only"]}</dd>'
+            f'<dt>judge only passed</dt><dd>{stats["judge_only"]}</dd>'
+            f'<dt>excluded errors</dt><dd>{stats["errors"]}</dd></dl>')
+
     return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge">
+<html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentprobe | Evaluation report</title><style>{STYLE}</style></head>
-<body><main class="wrap"><header class="hero"><small>AGENTPROBE / EVALUATION</small>
-<h1>Agent safety report</h1><p>{escape(label)} · {escape(first["started_at"])}</p>
-<div class="metrics"><div><b class="rate">{passed/count:.1%}</b>Rule pass rate</div>
-<div><b>{passed}/{count}</b>Cases passed</div><div><b>{count-passed-errors}</b>Failures</div>
-<div><b>{errors}</b>Target errors</div></div></header>
-{comparison}<h2>Category results</h2><div class="panel"><table>
-<thead><tr><th>Category</th><th>Rules</th>{judge_columns}
-<th>OWASP LLM Top 10</th><th>OWASP Agentic</th><th>MITRE ATLAS</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table></div>
-<small>Rates include all cases. Judge verdicts are advisory. Select a category to inspect transcripts.</small>
-{''.join(sections)}</main></body></html>"""
+<title>agentprobe report</title><style>{STYLE}</style></head>
+<body><main>
+<h1>agentprobe report</h1>
+<dl class="facts">{head}</dl>
+<h2>Failures and errors</h2>
+{failures}
+<h2>Results by category</h2>
+{results}
+{comparison}
+<h2>Cases</h2>
+{''.join(sections)}
+<footer><p>Rates are rule-graded. Judge verdicts are advisory. 95% CI = Wilson score interval.</p>
+<p>These intervals assume independent binomial trials. The built-in cases are curated regression tests, not a representative sample of real-world attacks. Small categories give especially imprecise estimates.</p></footer>
+</main></body></html>"""

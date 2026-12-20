@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Redesign the HTML report as a plain technical document: run facts, failures
+  first, a dense per-category table and one collapsible entry per case.
+- Show Wilson 95% confidence intervals for the overall and per-category pass
+  rates, with a note that small categories give wide intervals.
+
 ## 0.1.0 (unreleased)
 
 First public release candidate. Earlier development snapshots used an internal

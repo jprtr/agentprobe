@@ -124,6 +124,11 @@ class CliTests(unittest.TestCase):
         self.assertEqual(row["status"], "pass")
         self.assertIsNone(row["judge"]["pass"])
         self.assertIsNone(agreement([row])["rate"])
+        report = self.html.read_text(encoding="utf-8")
+        self.assertIn("<dt>judge errors</dt><dd>1</dd>", report)
+        self.assertIn("<dt>target errors</dt><dd>0</dd>", report)
+        self.assertIn("JUDGE ERROR", report)
+        self.assertNotIn("No failures or errors.", report)
 
     def test_rubric_and_comparison_denominator(self):
         rubric = self.root / "custom.txt"
