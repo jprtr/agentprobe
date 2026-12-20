@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentprobe"
+version = "0.1.0"
+authors = [{name = "John Porter"}]
+description = "Offline-first regression checks for tool-using chat agents"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["PyYAML==6.0.3"]
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.scripts]
+agentprobe = "agentprobe.cli:main"
+
+[project.optional-dependencies]
+dev = ["ruff==0.14.10"]
+browser = [
+    "playwright==1.57.0",
+    "greenlet==3.3.0",
+    "pyee==13.0.0",
+    "typing-extensions==4.15.0",
+]
+
+[tool.setuptools]
+packages = ["agentprobe"]
+
+[tool.setuptools.package-data]
+agentprobe = ["cases/*.yaml", "rubrics/*.txt"]

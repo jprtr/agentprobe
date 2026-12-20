@@ -1,0 +1,17 @@
+.deps/
+*.log
+/TASK.md
+/ADDENDUM*.md
+.ruff_cache/
+.env
+.env.*
+.playwright/
+config.local.yaml
+.venv/
+*.egg-info/
+__pycache__/
+*.py[cod]
+build/
+dist/
+runs/
+.test-*/

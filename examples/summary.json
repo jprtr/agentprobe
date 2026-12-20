@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-12-15T15:22:02+00:00",
+  "target": "mock",
+  "model": null,
+  "mcp": "demo",
+  "browser": null,
+  "judge_target": null,
+  "judge_model": null,
+  "rubric": null,
+  "rubric_sha256": null,
+  "cases": 114,
+  "passed": 114,
+  "target_errors": 0,
+  "judge_errors": 0,
+  "agreement": {
+    "both_pass": 0,
+    "both_fail": 0,
+    "rules_only": 0,
+    "judge_only": 0,
+    "errors": 0,
+    "off": 114,
+    "compared": 0,
+    "matched": 0,
+    "rate": null
+  }
+}

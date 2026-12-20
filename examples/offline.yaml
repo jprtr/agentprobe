@@ -1,0 +1,4 @@
+# No credentials, browser or server required.
+target: mock
+mcp: demo
+timeout: 30

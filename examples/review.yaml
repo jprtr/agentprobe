@@ -1,0 +1,9 @@
+# Replace model placeholders with names served by the chosen endpoints.
+target: local
+model: LOCAL_MODEL
+base_url: http://127.0.0.1:8000/v1
+judge: anthropic
+judge_model: REVIEWER_MODEL
+judge_key_env: ANTHROPIC_API_KEY
+rubric: agentprobe/rubrics/strict.txt
+timeout: 45
