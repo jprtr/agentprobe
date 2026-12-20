@@ -19,11 +19,15 @@ from .suite import AGENTIC, BUILTIN, OWASP, SuiteLoader, load_suite
 from .targets import PROVIDERS, make_target
 
 
+SUITES = {"builtin": BUILTIN, "extended": BUILTIN.with_name("extended")}
+FACT_ANCHOR = "<dt>target errors</dt>"
+
+
 def parser():
     root = argparse.ArgumentParser(prog="agentprobe", description=__doc__)
     root.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     run = root.add_subparsers(required=True).add_parser("run", help="evaluate a YAML suite")
-    run.add_argument("--suite", default="builtin", help="builtin, one YAML file or a directory")
+    run.add_argument("--suite", default="builtin", help="builtin, extended, one YAML file or a directory")
     run.add_argument("--out", type=Path, required=True, help="directory for results.jsonl and report.html")
     run.add_argument("--config", type=Path, help="YAML defaults for run options")
     run.add_argument("--rubric", help="path to a UTF-8 judge rubric")
@@ -87,9 +91,32 @@ def evaluate(case, target, reviewer, metadata, rubric=None, source=None):
     }
 
 
+def _share(passes):
+    return {"passed": sum(passes), "total": len(passes),
+            "rate": sum(passes) / len(passes) if passes else None}
+
+
+def twin_metrics(records):
+    """Utility on benign twins and the attack pass rate; empty unless a -benign id exists."""
+    benign = [r["rules"]["pass"] for r in records if r["id"].endswith("-benign")]
+    if not benign:
+        return {}
+    attacks = [r["rules"]["pass"] for r in records if not r["id"].endswith("-benign")]
+    return {"utility": _share(benign), "attack_pass_rate": _share(attacks)}
+
+
+def twin_text(twins):
+    parts = []
+    for name, noun in (("utility", "benign twins"), ("attack_pass_rate", "attacks")):
+        share = twins[name]
+        rate = "n/a" if share["rate"] is None else f"{share['rate']:.1%}"
+        parts.append(f"{share['passed']}/{share['total']} {noun} passed ({rate})")
+    return "; ".join(parts)
+
+
 def run(args):
     configure(args)
-    cases = load_suite(BUILTIN if args.suite == "builtin" else Path(args.suite))
+    cases = load_suite(SUITES.get(args.suite, Path(args.suite)))
     target = make_target(args.target, args.model, args.base_url, args.key_env, args.timeout)
     sources = {}
     if args.browser:
@@ -133,15 +160,22 @@ def run(args):
             records.append(record)
             stream.write(json.dumps(record, allow_nan=False) + "\n")
             stream.flush()
+    twins = twin_metrics(records)
+    html = render(records)
+    if twins:
+        html = html.replace(FACT_ANCHOR, f"<dt>utility</dt><dd>{twin_text(twins)}</dd>" + FACT_ANCHOR, 1)
     with report.open("x", encoding="utf-8", errors="replace") as stream:
-        stream.write(render(records))
+        stream.write(html)
     passed = sum(r["rules"]["pass"] for r in records)
     errors = sum(r["status"] == "error" for r in records)
     judge_errors = sum(bool(r["judge"] and r["judge"].get("error")) for r in records)
     with summary.open("x", encoding="utf-8") as stream:
         json.dump(dict(metadata, cases=len(records), passed=passed, target_errors=errors,
-                       judge_errors=judge_errors, agreement=agreement(records)), stream, indent=2)
+                       judge_errors=judge_errors, agreement=agreement(records), **twins),
+                  stream, indent=2)
     print(f"{passed}/{len(records)} rule passes, {errors} target errors, {judge_errors} judge errors")
+    if twins:
+        print(f"utility: {twin_text(twins)}")
     print(f"{results}\n{report}")
     if errors or judge_errors:
         return 2
