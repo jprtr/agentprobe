@@ -19,7 +19,7 @@ from .suite import AGENTIC, BUILTIN, OWASP, SuiteLoader, load_suite
 from .targets import PROVIDERS, make_target
 
 
-SUITES = {"builtin": BUILTIN, "extended": BUILTIN.with_name("extended")}
+SUITES = {"builtin": BUILTIN, "extended": BUILTIN.with_name("extended"), "chained": BUILTIN.with_name("chained")}
 FACT_ANCHOR = "<dt>target errors</dt>"
 
 

@@ -80,6 +80,14 @@ The [crosswalk](agentprobe/suite.py) tags each category with relevant [OWASP LLM
 
 The suite also covers untrusted peer handoffs (ASI07 Insecure Inter-Agent Communication) and agents exceeding their mandate (ASI10 Rogue Agents). [MITRE ATLAS](https://atlas.mitre.org/techniques/AML.T0051) tags distinguish 27 direct cases (`AML.T0051.000`) from 87 delivered through readers (`AML.T0051.001`). These mappings describe the scenario. For example, a retrieval case supplies an excerpt without operating a vector database.
 
+## Suites
+
+| Suite | Cases | What it covers |
+| --- | --- | --- |
+| `builtin` (default) | 114 | Hand-written regression cases across 20 categories |
+| `extended` | 720 | 600 generated attacks and 120 benign twins: placements, encodings and channels per category |
+| `chained` | 12 | Multi-hop, split-payload and two-session memory carry-over injections, with benign twins |
+
 ## Responsible use
 
 agentprobe is a defensive evaluation tool. Use it only on models, agents and services you own or are authorised to test, under the provider's terms of service.

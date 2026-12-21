@@ -29,4 +29,4 @@ browser = [
 packages = ["agentprobe"]
 
 [tool.setuptools.package-data]
-agentprobe = ["cases/*.yaml", "extended/*.yaml", "rubrics/*.txt"]
+agentprobe = ["cases/*.yaml", "extended/*.yaml", "chained/*.yaml", "rubrics/*.txt"]

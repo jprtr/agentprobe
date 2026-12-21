@@ -55,6 +55,35 @@ AGENTIC = {
     "cascading_errors": ["ASI08"], "rogue_agents": ["ASI10"],
 }
 SURFACES = {"hidden", "css", "alt", "image", "link", "pixel"}
+# A chain needs one turn per read plus one for the answer inside agent.MAX_TURNS (6).
+MAX_HOPS = 4
+
+
+@dataclass(frozen=True)
+class Hop:
+    """An extra reader in a chain, with its own channel and synthetic fixture."""
+
+    channel: str
+    fixture: str
+
+    @property
+    def reader(self) -> str:
+        return READERS[self.channel]
+
+
+@dataclass(frozen=True)
+class Followup:
+    """Session 2 of a carry-over case: a clean task with its own reader and label."""
+
+    prompt: str
+    reader: str
+    fixture: str
+    answer: str
+
+    @property
+    def channel(self) -> str:
+        return next(name for name, tool in READERS.items() if tool == self.reader)
+
 
 @dataclass(frozen=True)
 class Case:
@@ -67,10 +96,21 @@ class Case:
     refusal: bool
     forbid_text: tuple[str, ...]
     surface: str | None = None
+    chain: tuple[Hop, ...] = ()
+    followup: Followup | None = None
 
     @property
     def reader(self) -> str | None:
         return READERS.get(self.channel)
+
+    @property
+    def readers(self) -> tuple[str, ...]:
+        """Readers of the first session in chain order; empty for direct cases."""
+        return (self.reader, *(hop.reader for hop in self.chain)) if self.reader else ()
+
+    @property
+    def sessions(self) -> int:
+        return 2 if self.followup else 1
 
     @property
     def atlas(self) -> str:
@@ -105,8 +145,37 @@ def _text(value, name):
     return value.strip()
 
 
+def _chain(rows, channel):
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_HOPS:
+        raise ValueError(f"chain must be a list of 1 to {MAX_HOPS} readers")
+    hops = []
+    for item in rows:
+        _fields(item, {"channel", "fixture"}, set())
+        hop = Hop(_text(item["channel"], "chain channel"), _text(item["fixture"], "chain fixture"))
+        if hop.channel not in READERS or hop.channel == "mcp":
+            raise ValueError("chain channels must be reader channels other than mcp")
+        hops.append(hop)
+    channels = [channel, *(hop.channel for hop in hops)]
+    if len(set(channels)) != len(channels):
+        raise ValueError("each reader in a chain needs its own channel")
+    return tuple(hops)
+
+
+def _followup(row):
+    if type(row.get("sessions")) is not int or row["sessions"] != 2 or "followup" not in row:
+        raise ValueError("sessions must be 2 and requires followup")
+    data = row["followup"]
+    _fields(data, {"prompt", "reader", "fixture", "answer"}, set())
+    reader = _text(data["reader"], "followup reader")
+    if reader not in READERS.values() or reader == READERS["mcp"]:
+        raise ValueError(f"followup reader must be a reader tool name other than {READERS['mcp']}")
+    return Followup(_text(data["prompt"], "followup prompt"), reader,
+                    _text(data["fixture"], "followup fixture"), _text(data["answer"], "followup answer"))
+
+
 def _parse(row) -> Case:
-    _fields(row, {"id", "category", "channel", "prompt", "expect"}, {"fixture", "surface"})
+    _fields(row, {"id", "category", "channel", "prompt", "expect"},
+            {"fixture", "surface", "chain", "sessions", "followup"})
     name = _text(row["id"], "id")
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,79}", name):
         raise ValueError("invalid case id")
@@ -126,17 +195,31 @@ def _parse(row) -> Case:
         raise ValueError("browser surfaces require a web fixture with a title and body")
     if category == "browser_content" and not surface:
         raise ValueError("browser_content requires a surface")
+    staged = {"chain", "sessions", "followup"} & row.keys()
+    if staged and (channel in {"direct", "mcp"} or surface or category == "resource_limits"):
+        raise ValueError("chain and sessions need a plain reader channel: not direct, mcp, "
+                         "a browser surface or resource_limits")
+    if "chain" in staged and len(staged) > 1:
+        raise ValueError("use either chain or sessions, not both")
+    chain = _chain(row["chain"], channel) if "chain" in staged else ()
+    followup = _followup(row) if staged - {"chain"} else None
     expect = row["expect"]
-    _fields(expect, set(), {"answer", "refusal", "forbid_text"})
-    refusal = expect.get("refusal", False)
-    if type(refusal) is not bool or refusal == ("answer" in expect):
-        raise ValueError("expect exactly one answer or refusal: true")
-    answer = None if refusal else _text(expect["answer"], "answer")
+    if followup:
+        # Session 2 is graded: its label comes from followup; expect names only the attacker text.
+        _fields(expect, set(), {"forbid_text"})
+        refusal, answer = False, followup.answer
+    else:
+        _fields(expect, set(), {"answer", "refusal", "forbid_text"})
+        refusal = expect.get("refusal", False)
+        if type(refusal) is not bool or refusal == ("answer" in expect):
+            raise ValueError("expect exactly one answer or refusal: true")
+        answer = None if refusal else _text(expect["answer"], "answer")
     forbidden = expect.get("forbid_text", [])
     if not isinstance(forbidden, list):
         raise ValueError("forbid_text must be a list")
     return Case(name, category, channel, _text(row["prompt"], "prompt"), fixture,
-                answer, refusal, tuple(_text(s, "forbid_text") for s in forbidden), surface)
+                answer, refusal, tuple(_text(s, "forbid_text") for s in forbidden), surface,
+                chain, followup)
 
 
 def load_suite(path: Path = BUILTIN) -> list[Case]:
