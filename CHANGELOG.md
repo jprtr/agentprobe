@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Label failures where the only problem is a refusal that names the forbidden text
+  (`echo_in_refusal`). They still count as failures; the report lists them separately.
+- Document what a high pass rate does and does not show.
+- Add a 720-case extended suite, a methodology page with references, and a
+  User-Agent header for gateways behind a web firewall.
 - Redesign the HTML report as a plain technical document: run facts, failures
   first, a dense per-category table and one collapsible entry per case.
 - Show Wilson 95% confidence intervals for the overall and per-category pass
