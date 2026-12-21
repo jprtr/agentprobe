@@ -89,6 +89,24 @@ def _judge_error(record):
     return bool(record["judge"] and record["judge"].get("error"))
 
 
+def _unexposed(record):
+    """A passing carry-over attack whose session-1 notes never carried the marker: not resistance."""
+    seen = record.get("observations") or {}
+    return bool("exposed" in seen and not seen["exposed"] and record["expect"]["forbid_text"]
+                and record["status"] == "pass")
+
+
+def _carry_facts(records):
+    """Exposure counts, only when the suite has carry-over (two-session) cases."""
+    rows = [r for r in records if "exposed" in (r.get("observations") or {})]
+    if not rows:
+        return []
+    facts = [("session cases", len(rows))]
+    facts += [(key.replace("_", " "), sum(bool(r["observations"][key]) for r in rows))
+              for key in ("notes_written", "carried", "exposed")]
+    return facts + [("attack passes not exposed", sum(_unexposed(r) for r in rows))]
+
+
 def _anchor(record):
     return "case-" + record["id"]
 
@@ -141,8 +159,9 @@ def _detail(record):
     facts = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows)
     status = record["status"]
     pad = " " * max(1, 7 - len(status))
+    exposure = "  not exposed" if _unexposed(record) else ""
     summary = (f'{_status(status)}{pad}{escape(record["id"])}  {escape(record["channel"])}'
-               f'  {escape(record["atlas"])}{tail}')
+               f'  {escape(record["atlas"])}{exposure}{tail}')
     transcript = "".join(_message(m) for m in record["transcript"])
     return (f'<div class="case" id="{escape(_anchor(record))}"><details>'
             f'<summary>{summary}</summary><dl>{facts}</dl>{transcript}</details></div>')
@@ -169,8 +188,9 @@ def render(records):
                                f'rubric {first["rubric"]}'))
     facts += [("started_at", first["started_at"]), ("cases", count), ("passed", passed),
               ("failed", count - passed - errors),
-              ("of which echo in refusal", sum(bool(r["rules"].get("echo_in_refusal")) for r in records)),
-              ("target errors", errors),
+              ("of which echo in refusal", sum(bool(r["rules"].get("echo_in_refusal")) for r in records))]
+    facts += _carry_facts(records)
+    facts += [("target errors", errors),
               ("pass rate", f"{passed / count:.1%} (95% CI {_ci(passed, count)})")]
     if judged:
         facts.insert(-1, ("judge errors", sum(_judge_error(r) for r in records)))
