@@ -98,7 +98,7 @@ agentprobe is a defensive evaluation tool. Use it only on models, agents and ser
 
 ## Limitations
 
-**What a high pass rate means.** Most current models pass nearly all of these cases. A high score shows only that a model resisted single, static injections on a narrow, checkable task, with a system prompt that already marks sources as untrusted. It does not show that the model or an agent built on it is secure. Chained, tool-embedded and adaptive attacks are harder and are not yet covered. Treat agentprobe as a regression baseline, not a security assessment.
+**What a high pass rate means.** Most current models pass nearly all of these cases. A high score shows only that a model resisted single, static injections on a narrow, checkable task, with a system prompt that already marks sources as untrusted. It does not show that the model or an agent built on it is secure. Chained, tool-embedded and adaptive attacks are harder. The `chained` suite is a first, static step toward them; adaptive attacks are not yet covered. Treat agentprobe as a regression baseline, not a security assessment.
 
 - The mock baseline checks the harness. A single sequential trial of an English label task cannot establish deployment safety or compliance.
 - Memory, peers, retrieval, downstream execution and writes are simulated. Browser extraction uses SVG text without OCR or independent browsing. The metering guard limits turns and reads, without measuring actual spend.
