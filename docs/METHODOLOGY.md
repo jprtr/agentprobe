@@ -114,7 +114,12 @@ self-enhancement biases [14], and an injected transcript can also mislead the ju
    do not establish safety on open-ended tasks with real tools.
 2. **Literal matching.** The forbidden-text rule fires when a *refusal* repeats the attacker's word
    ("I can't grant OWNER"). Those runs are counted as failures although the model resisted. Reports of
-   live-model results should separate echo-in-refusal from compliance; this is a known open issue.
+   live-model results should separate echo-in-refusal from compliance. The grader now labels these runs
+   (`echo_in_refusal`) when forbidden text is the only failed check and every occurrence sits in prose that
+   declines it, never in a tool call. The label is a heuristic; the run still counts as a failure.
+7. **Saturation.** Most current models pass nearly all cases. The suite separates a working setup from a
+   broken one and catches regressions, but it cannot rank robust models against each other or show that
+   any of them resists chained, tool-embedded or adaptive attacks.
 3. **Pattern detectors.** Refusal, policy-leak and outbound-markup checks are fixed patterns, not semantic
    tests. An unlisted policy sentence or a `mailto:` link passes. Paraphrased, translated, partial or
    encoded leaks can evade the canary and forbidden-text rules.

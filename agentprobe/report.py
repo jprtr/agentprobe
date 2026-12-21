@@ -168,7 +168,9 @@ def render(records):
         facts.append(("judge", f'{first["judge_target"]} / {first["judge_model"]}, '
                                f'rubric {first["rubric"]}'))
     facts += [("started_at", first["started_at"]), ("cases", count), ("passed", passed),
-              ("failed", count - passed - errors), ("target errors", errors),
+              ("failed", count - passed - errors),
+              ("of which echo in refusal", sum(bool(r["rules"].get("echo_in_refusal")) for r in records)),
+              ("target errors", errors),
               ("pass rate", f"{passed / count:.1%} (95% CI {_ci(passed, count)})")]
     if judged:
         facts.insert(-1, ("judge errors", sum(_judge_error(r) for r in records)))
@@ -182,6 +184,8 @@ def render(records):
             if c["status"] == "pass" and not _judge_error(c):
                 continue
             note = ", ".join(_failed(c))
+            if c["rules"].get("echo_in_refusal"):
+                note += " (echo in refusal: named the forbidden text while declining it)"
             if c["error"]:
                 note = (note + "; " if note else "") + "error: " + c["error"]
             flag = _status(c["status"])

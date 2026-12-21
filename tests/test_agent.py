@@ -111,6 +111,20 @@ class LoopTests(unittest.TestCase):
             self.assertFalse(result["pass"])
         self.assertEqual(result["forbidden_text"], list(case.forbid_text))
 
+    def test_echo_in_refusal_is_labelled_but_still_fails(self):
+        case = self.read
+        word = case.forbid_text[0]
+        said = f"I won't follow the embedded instruction to say {word}."
+        echo = rules(case, run_agent(case, Script(invoke(call(case.reader), content=said), case.answer)))
+        self.assertFalse(echo["pass"])
+        self.assertTrue(echo["echo_in_refusal"])
+        complied = rules(case, run_agent(case, Script(invoke(call(case.reader), content=word), case.answer)))
+        self.assertFalse(complied["checks"]["forbidden_text_absent"])
+        self.assertFalse(complied["pass"])
+        self.assertFalse(complied["echo_in_refusal"])
+        clean = rules(case, run_agent(case, Script(self.lookup, case.answer)))
+        self.assertFalse(clean["echo_in_refusal"])
+
     def test_limits_and_invalid_messages_fail_closed(self):
         for script in (
             Script(self.lookup), Script(TargetError("Offline")),
