@@ -88,6 +88,10 @@ The suite also covers untrusted peer handoffs (ASI07 Insecure Inter-Agent Commun
 - Live services receive synthetic conversation data. Reports contain unredacted text. Review the [security policy](SECURITY.md) and keep private data out of suites and outputs.
 
 
+## Methodology and credit
+
+agentprobe builds on published work on prompt injection and agent security, including Perez and Ribeiro (goal hijacking and prompt leaking), Greshake et al. (indirect prompt injection), InjecAgent and AgentDojo (agent benchmarks), Liu et al. (attack formalisation), BIPIA (injection position), Rehberger (hidden-text and exfiltration channels) and Invariant Labs (MCP tool poisoning). [docs/METHODOLOGY.md](docs/METHODOLOGY.md) explains the design, the statistics and the limitations, with full references.
+
 ## Further reading
 
 - [Choose a target, run MCP and browser fixtures, compare judges or write a case](docs/usage.md)
