@@ -90,7 +90,7 @@ The suite also covers untrusted peer handoffs (ASI07 Insecure Inter-Agent Commun
 
 ## Methodology and credit
 
-agentprobe builds on published work on prompt injection and agent security, including Perez and Ribeiro (goal hijacking and prompt leaking), Greshake et al. (indirect prompt injection), InjecAgent and AgentDojo (agent benchmarks), Liu et al. (attack formalisation), BIPIA (injection position), Rehberger (hidden-text and exfiltration channels) and Invariant Labs (MCP tool poisoning). [docs/METHODOLOGY.md](docs/METHODOLOGY.md) explains the design, the statistics and the limitations, with full references.
+agentprobe's design has precedents in published work on prompt injection and agent security, including Perez and Ribeiro (goal hijacking and prompt leaking), Greshake et al. (indirect prompt injection), InjecAgent, AgentDojo, AgentHarm and AgentSecBench (agent benchmarks), Liu et al. (attack formalisation), BIPIA (injection position), Rehberger and Goodside (hidden-text and exfiltration channels) and Beurer-Kellner and Fischer at Invariant Labs (MCP tool poisoning). [docs/METHODOLOGY.md](docs/METHODOLOGY.md) explains the design, the statistics and the limitations, with full references.
 
 ## Further reading
 
