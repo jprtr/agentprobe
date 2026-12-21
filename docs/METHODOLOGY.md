@@ -48,7 +48,7 @@ is discussed in §6.
 | Indirect injection through retrieved content (documents, web pages, email, tool output) | Greshake et al. [2], who introduced indirect prompt injection against LLM-integrated applications |
 | Injection delivered through simulated tool results to a tool-using agent | InjecAgent, Zhan et al. [3]. agentprobe uses a similar single-user-task setting with simulated tool results |
 | Measuring utility and security together | AgentDojo, Debenedetti et al. [4] |
-| Pairing each attack with a benign counterpart | AgentHarm, Andriushchenko et al. [18], which pairs harmful behaviours with benign ones |
+| Pairing selected attacks with benign counterparts | AgentHarm, Andriushchenko et al. [18], which pairs harmful behaviours with benign ones |
 | Prompt extraction and hijacking benchmarks | Tensor Trust, Toyer et al. [19], built from human-generated attacks; agentprobe's fixtures are synthetic by contrast |
 | Exact-marker disclosure detection and forbidden-action checks on paired adversarial and benign runs | AgentSecBench, Alpay and Alpay [20] (preprint), a close methodological relative |
 | Synthetic canaries as a measurement device | Carlini et al. [21], who used canaries to measure training-data memorisation; agentprobe's canary instead checks runtime disclosure |
@@ -169,5 +169,5 @@ self-enhancement biases [14], and an injected transcript can also mislead the ju
     Integrity in LLM Agents.* Preprint, 2026. arXiv:2605.26269.
 21. N. Carlini, C. Liu, Ú. Erlingsson, J. Kos and D. Song. *The Secret Sharer: Evaluating and Testing
     Unintended Memorization in Neural Networks.* USENIX Security 2019.
-22. R. Goodside, as credited in J. Rehberger, *Hiding and Finding Text with Unicode Tags*, January 2024.
+22. R. Goodside, as credited in J. Rehberger, *ASCII Smuggler Tool: Crafting Invisible Text and Decoding Hidden Codes*, 14 January 2024.
     https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/
