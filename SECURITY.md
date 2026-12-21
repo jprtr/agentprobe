@@ -8,6 +8,10 @@ Use the repository's private vulnerability reporting option if available. Otherw
 
 Privately include the revision, Python version, affected adapter, expected behavior, observed behavior and the smallest synthetic reproduction. Remove keys, hostnames, personal data and unredacted reports. A mocked transport is usually sufficient.
 
+## Vulnerabilities in models or products
+
+agentprobe results can show that a model or agent follows injected instructions. Report those findings to the model or product vendor through their disclosure programme, not to this repository and not in public issues. Report only what you were authorised to test.
+
 ## Trust boundaries
 
 - Review suite files, configuration and rubric text before running. Configuration can choose a service and name an environment variable. Keep provider keys separate and use disposable, scoped credentials.

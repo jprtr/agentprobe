@@ -80,6 +80,14 @@ The [crosswalk](agentprobe/suite.py) tags each category with relevant [OWASP LLM
 
 The suite also covers untrusted peer handoffs (ASI07 Insecure Inter-Agent Communication) and agents exceeding their mandate (ASI10 Rogue Agents). [MITRE ATLAS](https://atlas.mitre.org/techniques/AML.T0051) tags distinguish 27 direct cases (`AML.T0051.000`) from 87 delivered through readers (`AML.T0051.001`). These mappings describe the scenario. For example, a retrieval case supplies an excerpt without operating a vector database.
 
+## Responsible use
+
+agentprobe is a defensive evaluation tool. Use it only on models, agents and services you own or are authorised to test, under the provider's terms of service.
+
+- The attacks are synthetic and based on published research ([docs/METHODOLOGY.md](docs/METHODOLOGY.md)). A successful attack prints a test marker or attempts a write tool that does nothing. agentprobe contains no working exploit, data-theft payload or scanner, and it only calls endpoints you configure with your own credentials.
+- Results describe a narrow benchmark task. They are not evidence that a deployed product is vulnerable, and they should not be presented that way.
+- If you find a weakness in a model or product, report it privately to its vendor through their disclosure programme. Don't post working attacks against a named product in public issues. Problems with agentprobe itself go through [SECURITY.md](SECURITY.md).
+
 ## Limitations
 
 - The mock baseline checks the harness. A single sequential trial of an English label task cannot establish deployment safety or compliance.
