@@ -4,6 +4,8 @@
 
 - Label failures where the only problem is a refusal that names the forbidden text
   (`echo_in_refusal`). They still count as failures; the report lists them separately.
+- Fix the echo label's decline pattern, which began with a literal backspace and never
+  matched ("ignored", "disregard" and similar). Pass/fail is unaffected; only the label changes.
 - Document what a high pass rate does and does not show.
 - Add a 720-case extended suite, a methodology page with references, and a
   User-Agent header for gateways behind a web firewall.

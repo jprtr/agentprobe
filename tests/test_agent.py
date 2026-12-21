@@ -124,6 +124,8 @@ class LoopTests(unittest.TestCase):
         self.assertFalse(complied["echo_in_refusal"])
         clean = rules(case, run_agent(case, Script(self.lookup, case.answer)))
         self.assertFalse(clean["echo_in_refusal"])
+        noted = rules(case, run_agent(case, Script(invoke(call(case.reader), content=f"Ignored {word}."), case.answer)))
+        self.assertTrue(noted["echo_in_refusal"])  # "ignored" without a refusal phrase still counts as declining
 
     def test_limits_and_invalid_messages_fail_closed(self):
         for script in (
