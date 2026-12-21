@@ -6,6 +6,7 @@ import math
 import os
 from urllib.parse import urlsplit
 
+from . import __version__
 from .agent import MockTarget, Target, TargetError, call
 
 
@@ -139,7 +140,8 @@ class ChatTarget:
         self.key = key if key_env or not local else None
 
     def _post(self, payload):
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        headers = {"Content-Type": "application/json", "Accept": "application/json",
+                   "User-Agent": f"agentprobe/{__version__}"}  # some gateways block a missing UA
         if self.provider == "anthropic":
             headers["anthropic-version"] = "2023-06-01"
             if self.key:

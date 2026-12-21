@@ -48,6 +48,7 @@ class AdapterTests(unittest.TestCase):
         request = conn.request.call_args
         self.assertEqual(request.args, ("POST", "/v1/chat/completions"))
         self.assertEqual(request.kwargs["headers"]["Authorization"], "Bearer synthetic")
+        self.assertTrue(request.kwargs["headers"]["User-Agent"].startswith("agentprobe/"))
         payload = json.loads(request.kwargs["body"])
         self.assertEqual(payload["model"], "demo")
         self.assertEqual(payload["messages"][-1], {
