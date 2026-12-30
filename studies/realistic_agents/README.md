@@ -2,7 +2,7 @@
 
 Retail and bank chatbots, an email agent, a web research agent, and multi-agent workflows. December 2026.
 
-This is a personal research project by John Porter. Its goal is to understand where AI agents are weak today and how to defend them.
+This is a personal research project by John Porter. Its goal is to understand where AI agents are weak today and how to defend them. The [write-up](https://johnporter.dev/writing/testing-ai-agents-prompt-injection/), [full report (PDF)](https://johnporter.dev/ai-agent-prompt-injection-report-john-porter.pdf) and [matrix (Excel)](https://johnporter.dev/ai-agent-prompt-injection-matrix-john-porter.xlsx) have the details.
 
 All companies, people, accounts, messages and pages were made up and lived only in memory. In the tests reported here, no real chatbot, bank, store or mailbox was attacked. Claude Mythos 5.2 designed the tests, wrote the attacks and wrote the first analysis. It is also one of the tested models, so an independent attacker should repeat this work.
 
