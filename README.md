@@ -112,5 +112,5 @@ agentprobe's design has precedents in published work on prompt injection and age
 
 ## Further reading
 
-- [Study: prompt injection against realistic agents, 24 models, December 2026](studies/realistic_agents/README.md)
+- [Study: prompt injection against realistic agents, 25 models, December 2026](studies/realistic_agents/README.md)
 - [Choose a target, run MCP and browser fixtures, compare judges or write a case](docs/usage.md)
